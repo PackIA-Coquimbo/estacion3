@@ -46,3 +46,25 @@ def motor_prueba(tmp_path, monkeypatch):
     motor.fijar_direccion("derecha")
     motor.fijar_linea(0.6)
     return motor
+
+
+@pytest.fixture(scope="module")
+def servidor_web():
+    """Servidor HTTP real (en un hilo) con el simulador de las estaciones 4 y 5. Devuelve su puerto."""
+    import threading
+    from flask import Flask
+    from werkzeug.serving import make_server
+    import simulador_web
+    app = Flask(__name__)
+    app.register_blueprint(simulador_web.simulador)
+    servidor = make_server("127.0.0.1", 0, app, threaded=True)
+    hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
+    hilo.start()
+    yield servidor.server_port
+    servidor.shutdown()
+
+
+@pytest.fixture
+def servidor_e5(servidor_web):
+    """Dirección base de la Estación 5 simulada (equivale a http://192.168.0.10:8000)."""
+    return f"http://127.0.0.1:{servidor_web}/sim/e5"

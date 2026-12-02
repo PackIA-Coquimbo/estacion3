@@ -29,8 +29,10 @@ import requests
 import clasificador_naranjas as cn
 import estacion3_cinta as ec
 import autocalibracion as ac
+from envio_e5 import ColaE5
 
 PUERTO = 8000                                   # puerto de la app
+URL_E5 = "http://192.168.0.10:8000"            # API de la Estación 5 (IP reservada en el router)
 DIRECCIONES = ("abajo", "arriba", "derecha", "izquierda")
 ARCHIVO_CONFIG_CINTA = "configuracion_cinta.json"
 TAMANO_MINIMO_ZONA = 100                        # px por lado
@@ -41,18 +43,22 @@ class Motor:
     def __init__(self, enviar=None, carpeta="."):
         """
         enviar(datos, destino): función que manda un mensaje a "estacion4" o
-        "estacion5". Si no se entrega, se envía por HTTP (en segundo plano).
+        "estacion5". Si no se entrega, se envía por HTTP (en segundo plano):
+        a E4 nuestro mensaje y a E5 su contrato v3 (ver envio_e5.py).
         carpeta: donde se guardan configuracion_cinta.json, fotos/ y videos/.
         """
         self.carpeta = str(carpeta)
         self.enviar = enviar if enviar is not None else self._enviar_http
         self.candado = threading.Lock()      # protege la última imagen y los datos compartidos
+        self.puerto = PUERTO                 # puerto de esta app (para el simulador)
+        # Cola de envíos a E5 (pide el id_fruta a E5 y reintenta si falla)
+        self.cola_e5 = ColaE5(lambda: self.url_estacion("estacion5")) if enviar is None else None
 
         # Ajustes (se guardan en configuracion_cinta.json)
         self.direccion = ec.DIRECCION
         self.posicion_linea = ec.POSICION_LINEA
         self.url_estacion4 = ec.URL_ESTACION4
-        self.url_estacion5 = ec.URL_ESTACION5
+        self.url_estacion5 = URL_E5
         self.simulador_activo = False
         self.usar_autocalibracion = True
         self.envio_activo = True
@@ -89,6 +95,8 @@ class Motor:
             self.posicion_linea = datos.get("posicion_linea", self.posicion_linea)
             self.url_estacion4 = datos.get("url_estacion4", self.url_estacion4)
             self.url_estacion5 = datos.get("url_estacion5", self.url_estacion5)
+            if self.url_estacion5.endswith("/fruta"):      # formato antiguo (antes del contrato v3 de E5)
+                self.url_estacion5 = URL_E5
             self.simulador_activo = datos.get("simulador_activo", self.simulador_activo)
             self.usar_autocalibracion = datos.get("usar_autocalibracion", self.usar_autocalibracion)
         ec.DIRECCION = self.direccion
@@ -108,13 +116,24 @@ class Motor:
 
     # ---------------- Envío a las estaciones ----------------
     def url_estacion(self, destino):
-        """Dirección a la que se envía: el simulador de la app o la estación real."""
+        """
+        Dirección a la que se envía: el simulador de la app o la estación real.
+        Para E4 es la ruta completa; para E5 es la base de su API (p. ej. http://192.168.0.10:8000).
+        """
+        if destino == "estacion5":
+            if self.simulador_activo:
+                return f"http://127.0.0.1:{self.puerto}/sim/e5"
+            return self.url_estacion5.rstrip("/")
         if self.simulador_activo:
-            return f"http://127.0.0.1:{PUERTO}/sim/{destino}/fruta"
-        return self.url_estacion4 if destino == "estacion4" else self.url_estacion5
+            return f"http://127.0.0.1:{self.puerto}/sim/estacion4/fruta"
+        return self.url_estacion4
 
     def _enviar_http(self, datos, destino):
         """Envía en segundo plano, para que la cámara nunca espere a la red."""
+        if destino == "estacion5":
+            self.cola_e5.agregar(datos)     # E5: en orden, con su contrato v3 y reintentos
+            return
+
         def tarea():
             url = self.url_estacion(destino)
             try:
@@ -167,15 +186,18 @@ class Motor:
         if not self.envio_activo:
             fruta["calibre"] = calibre + " (pausa)"
             return
+        momento = datetime.now().astimezone()       # hora local con zona horaria (E5 la exige)
         datos = {
             "estacion": 3,
             "id": fruta["id"],
             "calibre": calibre,
             "diametro_mm": None if diametro is None else round(diametro, 1),
-            "hora": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "hora": momento.strftime("%Y-%m-%d %H:%M:%S"),
         }
         self.enviar(datos, "estacion4")
-        self.enviar(datos, "estacion5")
+        # A E5 van todas: la cola arma el mensaje v3 y, si es revisión (E5 no la acepta),
+        # solo descarta su id_fruta para que las siguientes no se corran un lugar
+        self.enviar({"calibre": calibre, "diametro_mm": diametro, "momento": momento}, "estacion5")
         self.conteo[calibre] += 1
         self.ultimas = ([datos] + self.ultimas)[:MAXIMO_ULTIMAS]
         self._guardar_registro(datos)
@@ -294,6 +316,7 @@ class Motor:
             "url_estacion5": self.url_estacion5,
             "errores_envio": self.errores_envio,
             "ultimo_error": self.ultimo_error,
+            "e5": self.cola_e5.estado() if self.cola_e5 else None,
             "mensaje_fuente": self.mensaje_fuente,
             "ancho_imagen": int(ancho),
             "alto_imagen": int(alto),
@@ -367,6 +390,7 @@ class Motor:
                 return False, "Las direcciones deben empezar con http://"
         self.url_estacion4, self.url_estacion5 = str(url4), str(url5)
         self._guardar_config_cinta()
+        self._reiniciar_cola_e5()
         return True, "Direcciones de las estaciones guardadas"
 
     def fijar_envio(self, activo):
@@ -375,6 +399,12 @@ class Motor:
     def fijar_simulador(self, activo):
         self.simulador_activo = bool(activo)
         self._guardar_config_cinta()
+        self._reiniciar_cola_e5()
+
+    def _reiniciar_cola_e5(self):
+        """Otra E5 (real o simulada): los id_fruta ya usados dejan de valer."""
+        if self.cola_e5:
+            self.cola_e5.reiniciar()
 
     def reiniciar(self):
         with self.candado:

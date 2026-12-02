@@ -9,6 +9,10 @@ Levanta dos servidores HTTP en este computador:
 Sirve también como EJEMPLO para los otros grupos: así debe recibir sus datos
 una estación (POST con JSON en la ruta /fruta).
 
+OJO: la Estación 5 real ya NO usa este formato. Desde diciembre E3 le envía su
+contrato v3 (POST /api/v1/ingest/e3, ver envio_e5.py), así que la E5 de este
+archivo ya no recibe nada. Para simular E5 usar la pestaña Simulador de la app.
+
 Uso, en una terminal aparte:
     python3 simulador_estaciones.py
 """

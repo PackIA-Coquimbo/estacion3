@@ -18,6 +18,8 @@ Uso (en la carpeta Clasificador, con el venv activado):
 
 Para probar sin las otras estaciones, en OTRA terminal:
     python3 simulador_estaciones.py
+(ese simulador solo imita a E4; para probar el envío a E5 con su contrato v3
+usar la pestaña Simulador de la app: python3 app_estacion3.py)
 
 Teclas:  q = salir    r = reiniciar contadores    g = empezar / terminar de grabar video
 """
@@ -56,7 +58,7 @@ POSICION_LINEA = 0.77
 
 # Direcciones de las otras estaciones (cambiarlas por las IP reales del router)
 URL_ESTACION4 = "http://127.0.0.1:5004/fruta"
-URL_ESTACION5 = "http://127.0.0.1:5005/fruta"
+URL_ESTACION5 = "http://192.168.0.10:8000"     # base de la API de E5 (se envía a /api/v1/ingest/e3)
 TIEMPO_ESPERA_HTTP = 1.0      # segundos máximos esperando respuesta
 
 # Seguimiento
@@ -85,13 +87,23 @@ def enviar(url, datos):
         print(f"  ! No se pudo enviar a {url} (¿está encendida esa estación?)")
 
 
+_cola_e5 = None
+
+
 def avisar_estaciones(datos):
     """
-    Envía a las estaciones 4 y 5 al mismo tiempo, en segundo plano, para que
-    la cámara no se detenga esperando la respuesta de la red.
+    Envía a las estaciones 4 y 5 en segundo plano, para que la cámara no se
+    detenga esperando la respuesta de la red. E4 recibe nuestro mensaje; E5
+    recibe su contrato v3 (con el id_fruta de E1), mediante envio_e5.ColaE5.
     """
-    for url in [URL_ESTACION4, URL_ESTACION5]:
-        threading.Thread(target=enviar, args=(url, datos), daemon=True).start()
+    global _cola_e5
+    threading.Thread(target=enviar, args=(URL_ESTACION4, datos), daemon=True).start()
+    if _cola_e5 is None:
+        from envio_e5 import ColaE5
+        _cola_e5 = ColaE5(lambda: URL_ESTACION5.rstrip("/"))
+    # también la revisión: la cola descarta su id_fruta para no correr los siguientes
+    _cola_e5.agregar({"calibre": datos["calibre"], "diametro_mm": datos["diametro_mm"],
+                      "momento": datetime.now().astimezone()})
 
 
 def guardar_registro(datos):
