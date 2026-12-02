@@ -236,6 +236,8 @@ Los envíos se hacen en segundo plano, así la cámara nunca se detiene esperand
 - **Aviso de desfase:** si quedan más de 5 mandarinas de E1 sin medida de E3, la app avisa *"posible desfase"*: los `id_fruta` podrían estar corridos (por ejemplo, si se pausó el envío con la cinta andando).
 - En la app, bajo **Estaciones 4 y 5**, se ve la situación de E5, cuántas se enviaron, cuántas esperan en la cola, la última (`id_fruta`, tamaño y mm) y los avisos. Los problemas de E5 aparecen también en el aviso rojo de arriba.
 
+Los cambios que proponemos a E5 y a las demás estaciones para que el `id_fruta` quede bien asignado están en [`docs/cambios_e5_y_estaciones.md`](docs/cambios_e5_y_estaciones.md).
+
 Se probó contra el código real de la API de E5 (copia local): las 3 mandarinas quedaron con su `id_fruta` correcto, los reenvíos se marcaron como duplicados y un mensaje con `"tamano": "chico"` fue rechazado (422), como corresponde.
 
 Para probar sin las otras estaciones, la pestaña **Simulador** de la app imita a E4 y a E5 (con el contrato v3; la E1 simulada registra sola cada mandarina en el lote `LOTE-SIM`). [`simulador_estaciones.py`](simulador_estaciones.py) solo sirve ya para E4.
