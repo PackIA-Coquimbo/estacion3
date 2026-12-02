@@ -1,0 +1,207 @@
+/* ============================================================
+   Pantalla para el público (Estación 3)
+   Pensada para un monitor de 1920 x 1080 mirado desde 2 a 4 m.
+   Colores de la fruta: hoja, cáscara y cartón de las cajas.
+   ============================================================ */
+
+/* ----- Letras (dentro de la app: funcionan sin internet) ----- */
+@font-face {
+  font-family: "Big Shoulders Stencil";
+  src: url("fuentes/big-shoulders-stencil-latin-800-normal.woff2") format("woff2");
+  font-weight: 800; font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  src: url("fuentes/barlow-semi-condensed-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  src: url("fuentes/barlow-semi-condensed-latin-600-normal.woff2") format("woff2");
+  font-weight: 600; font-display: swap;
+}
+
+:root {
+  --hoja: #1d4429;         /* fondo */
+  --hoja-honda: #133220;   /* marco de la cámara y fondos hundidos */
+  --nervio: #2f5e3c;       /* líneas finas */
+  --pulpa: #fbefd6;        /* texto */
+  --salvia: #b7c7a8;       /* texto secundario */
+  --kraft: #cfae7d;        /* cartón de las cajas */
+  --tinta: #22301f;        /* texto impreso sobre el cartón */
+  --limon: #f4ce4a;        /* chica */
+  --mandarina: #f5921b;    /* mediana */
+  --pomelo: #dd4f1e;       /* grande */
+  --revision: #8d9a84;
+
+  --estampado: "Big Shoulders Stencil", "Arial Narrow", Impact, sans-serif;
+  --texto: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+
+  /* escala tipográfica (base ~28 px en 1080p) */
+  --t-base: clamp(16px, 1.15vh + .75vw, 30px);
+  --t-chica: calc(var(--t-base) * .8);
+  --t-titulo: calc(var(--t-base) * 1.6);
+  --t-cuenta: calc(var(--t-base) * 3.4);
+  --t-medida: calc(var(--t-base) * 5);
+  --hueco: clamp(12px, 1.6vh, 28px);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--hoja);
+  color: var(--pulpa);
+  font: 400 var(--t-base)/1.35 var(--texto);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: var(--hueco);
+  padding: var(--hueco) calc(var(--hueco) * 1.5);
+  overflow: hidden;
+  cursor: none;                       /* monitor sin mouse a la vista */
+}
+h1, h2, p { margin: 0; }
+h2 { font-size: var(--t-base); font-weight: 600; color: var(--salvia); }
+.oculto { display: none !important; }
+
+/* ----- Cabecera ----- */
+.cabecera { display: flex; justify-content: space-between; align-items: flex-end; gap: 2em; }
+h1 { font-size: var(--t-titulo); font-weight: 600; line-height: 1.1; }
+.explica { color: var(--salvia); max-width: 52ch; margin-top: .2em; }
+.vivo { text-align: right; white-space: nowrap; }
+.proyecto { font-weight: 600; }
+.en-vivo { color: var(--salvia); font-size: var(--t-chica); }
+.en-vivo::before {
+  content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .45em;
+  border-radius: 50%; background: var(--mandarina); vertical-align: .05em;
+}
+.en-vivo.detenida { color: var(--pomelo); }
+.en-vivo.detenida::before { background: var(--pomelo); }
+.demo { font-size: var(--t-chica); color: var(--limon); }
+
+/* ----- Cámara y última mandarina ----- */
+.escena {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: calc(var(--hueco) * 1.5);
+  min-height: 0;
+}
+.camara {
+  margin: 0; min-height: 0;
+  background: var(--hoja-honda);
+  border-radius: 6px;
+  display: grid; place-items: center;
+  overflow: hidden;
+}
+.camara img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* Los anillos a la izquierda y la medida a la derecha; el texto abajo, a todo el ancho */
+.ultima {
+  display: grid; min-height: 0;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "titulo titulo" "anillos medida" "anillos calibre" "texto texto" "destino destino";
+  column-gap: .6em;
+}
+.ultima h2 { grid-area: titulo; }
+.calibrador { grid-area: anillos; position: relative; min-height: 8em; margin: .3em 0 .5em; }
+#anillos { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.medida { grid-area: medida; align-self: end; }
+.calibre { grid-area: calibre; align-self: start; }
+.explicacion { grid-area: texto; }
+.destino { grid-area: destino; }
+
+.anillo { fill: none; stroke: var(--kraft); stroke-width: .7; }
+.anillo.chico { stroke-dasharray: 2.2 1.6; }
+.cota {
+  fill: var(--kraft); font: 600 5.2px var(--texto);
+  paint-order: stroke; stroke: var(--hoja); stroke-width: 1.6px;
+}
+.guia { fill: none; stroke: var(--kraft); stroke-width: .4; }
+.fruta { transform-origin: 0 0; }
+.fruta.chico #fruta-color { fill: var(--limon); }
+.fruta.mediano #fruta-color { fill: var(--mandarina); }
+.fruta.grande #fruta-color { fill: var(--pomelo); }
+.fruta.revision #fruta-color { fill: none; stroke: var(--revision); stroke-width: .8; stroke-dasharray: 2 1.5; }
+.fruta.revision #fruta-luz { display: none; }
+.fruta.nueva { animation: cae .6s cubic-bezier(.2, .9, .3, 1.25); }
+@keyframes cae { from { transform: scale(.55); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+
+.medida { font-family: var(--estampado); font-weight: 800; font-size: var(--t-medida); line-height: .9; }
+.medida .unidad { font: 600 .3em var(--texto); color: var(--salvia); margin-left: .25em; }
+.calibre { font-size: var(--t-titulo); font-weight: 600; margin-top: .15em; }
+.calibre.chico { color: var(--limon); }
+.calibre.mediano { color: var(--mandarina); }
+.calibre.grande { color: var(--pomelo); }
+.calibre.revision { color: var(--salvia); }
+.explicacion { color: var(--pulpa); max-width: 34ch; margin-top: .3em; }
+.destino { color: var(--salvia); font-size: var(--t-chica); max-width: 42ch; margin-top: .6em; }
+
+/* ----- Fila: las últimas, a escala, como van en la cinta ----- */
+.fila { display: flex; align-items: center; gap: 1.2em; }
+.fila h2 { width: 9.5em; flex: none; line-height: 1.2; }
+.frutas {
+  list-style: none; margin: 0; padding: 0 0 0 .6em;
+  display: flex; align-items: flex-end; gap: .9em;
+  min-height: 10vh; flex: 1;
+  border-bottom: 2px solid var(--nervio);   /* la cinta */
+}
+.frutas li { display: grid; justify-items: center; gap: .15em; font-size: var(--t-chica); color: var(--salvia); }
+.frutas i {
+  display: block; border-radius: 50%;
+  /* tamaño proporcional al diámetro real */
+  width: calc(var(--mm) * .105vh); height: calc(var(--mm) * .105vh);
+}
+.frutas .chico i { background: var(--limon); }
+.frutas .mediano i { background: var(--mandarina); }
+.frutas .grande i { background: var(--pomelo); }
+.frutas .revision i { border: 2px dashed var(--revision); }
+.frutas li:last-child span { color: var(--pulpa); font-weight: 600; }
+.frutas .sin-frutas { align-self: center; padding-bottom: 1em; }
+
+/* ----- Cajas de cartón con el conteo ----- */
+.cajas { display: grid; grid-template-columns: repeat(3, 1fr) .8fr; gap: var(--hueco); }
+.caja {
+  background: var(--kraft);
+  color: var(--tinta);
+  border-radius: 3px;
+  padding: .5em .8em .3em;
+  border-top: .45em solid var(--color);
+  display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; column-gap: 1em;
+}
+.caja.chico { --color: var(--limon); }
+.caja.mediano { --color: var(--mandarina); }
+.caja.grande { --color: var(--pomelo); }
+.caja h2 { color: var(--tinta); font-size: var(--t-titulo); line-height: 1; grid-column: 1; }
+.caja .rango { grid-column: 1; align-self: end; padding-bottom: .5em; }
+.cuenta {
+  font-family: var(--estampado); font-weight: 800; font-size: var(--t-cuenta); line-height: .95;
+  grid-column: 2; grid-row: 1 / 3; align-self: end;
+}
+.caja.recibe .cuenta { animation: sella .7s ease-out; }
+@keyframes sella { 0% { color: var(--hoja); transform: scale(1.12); } 100% { color: var(--tinta); transform: scale(1); } }
+
+.total { display: grid; grid-template-rows: auto 1fr auto; padding: .5em 0 .3em; }
+.total .cuenta { align-self: end; }
+.rango { font-size: var(--t-chica); }
+.total .rango { color: var(--salvia); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fruta.nueva, .caja.recibe .cuenta { animation: none; }
+}
+
+/* ----- Pantallas angostas (proyector en vertical, notebook o celular) ----- */
+@media (max-width: 900px), (orientation: portrait) {
+  body { overflow: auto; height: auto; grid-template-rows: auto; cursor: auto; }
+  .cabecera { flex-direction: column; align-items: flex-start; gap: .6em; }
+  .vivo { text-align: left; }
+  .escena { grid-template-columns: 1fr; }
+  .camara { aspect-ratio: 16 / 9; }
+  .ultima { grid-template-columns: 1fr; grid-template-areas: "titulo" "anillos" "medida" "calibre" "texto" "destino"; }
+  .calibrador { min-height: 60vw; }
+  .fila { flex-direction: column; align-items: stretch; }
+  .fila h2 { width: auto; }
+  .frutas { overflow-x: auto; }
+  .frutas i { width: calc(var(--mm) * .7px); height: calc(var(--mm) * .7px); }
+  .cajas { grid-template-columns: 1fr 1fr; }
+}

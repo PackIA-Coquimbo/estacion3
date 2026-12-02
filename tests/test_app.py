@@ -35,3 +35,22 @@ def test_video_vista_invalida_es_404(cliente):
 def test_simulador_recibe_envio_del_motor(cliente, motor_app):
     cliente.post("/api/simulador", json={"activo": True})
     assert motor_app.url_estacion("estacion4").endswith("/sim/estacion4/fruta")
+
+
+def test_pantalla_del_publico(cliente):
+    r = cliente.get("/pantalla")
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    assert 'id="anillos"' in html and "/video/cinta" in html
+    assert "<button" not in html and "<input" not in html      # solo para mirar, sin controles
+
+
+def test_fuentes_se_sirven_desde_la_app(cliente):
+    # el router de la línea puede no tener internet: nada se carga desde afuera
+    html = cliente.get("/pantalla").get_data(as_text=True)
+    assert "https://" not in html and "http://" not in html
+    assert cliente.get("/static/fuentes/big-shoulders-stencil-latin-800-normal.woff2").status_code == 200
+
+
+def test_la_app_enlaza_la_pantalla_del_publico(cliente):
+    assert 'href="/pantalla"' in cliente.get("/").get_data(as_text=True)

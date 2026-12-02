@@ -39,6 +39,8 @@ body {
 .chip.ok { color: var(--verde); border-color: #2d5b3a; }
 .chip.medio { color: var(--amarillo); border-color: #5e5223; }
 .chip-alerta, .chip.mal { color: var(--rojo); border-color: #6a2a2c; }
+.chip.enlace { color: var(--texto); text-decoration: none; }
+.chip.enlace:hover, .chip.enlace:focus-visible { border-color: var(--naranja-cl); outline: none; }
 
 /* ===== Interruptor ===== */
 .interruptor { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 14px; }

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estación 3: calibre</title>
+  <!-- Pantalla para el público, junto a la cinta. Solo muestra: no tiene controles.
+       Todo (letras incluidas) se sirve desde la app: funciona sin internet. -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='pantalla.css') }}">
+</head>
+<body>
+  <header class="cabecera">
+    <div>
+      <h1>Estación 3: calibre por diámetro</h1>
+      <p class="explica">Una cámara sobre la cinta mide cada mandarina y decide su calibre cuando cruza la línea amarilla.</p>
+    </div>
+    <div class="vivo">
+      <p class="proyecto">PackIA Coquimbo</p>
+      <p id="en-vivo" class="en-vivo">Conectando…</p>
+      <p id="demo" class="demo oculto">Demostración: estaciones 4 y 5 simuladas</p>
+    </div>
+  </header>
+
+  <main class="escena">
+    <figure class="camara">
+      <img id="video" src="/video/cinta" alt="Cámara sobre la cinta, en vivo">
+    </figure>
+
+    <section class="ultima" aria-live="polite" aria-labelledby="titulo-ultima">
+      <h2 id="titulo-ultima">Última mandarina</h2>
+      <div class="calibrador">
+        <!-- Anillos calibradores a escala: 1 unidad = 1 mm -->
+        <svg id="anillos" viewBox="-42 -42 104 84" role="img" aria-label="La mandarina dibujada a escala dentro de los anillos de 58,5 y 65 mm">
+          <defs>
+            <radialGradient id="cascara" cx="38%" cy="32%" r="75%">
+              <stop offset="0" stop-color="#fff" stop-opacity=".45"/>
+              <stop offset=".35" stop-color="#fff" stop-opacity="0"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".22"/>
+            </radialGradient>
+          </defs>
+          <g id="fruta" class="fruta vacia">
+            <circle id="fruta-color" r="0"/>
+            <circle id="fruta-luz" r="0" fill="url(#cascara)"/>
+          </g>
+          <circle class="anillo" r="32.5"/>
+          <circle class="anillo chico" r="29.25"/>
+          <!-- cotas afuera de los anillos, con una línea hasta cada uno -->
+          <path class="guia" d="M24.9 -20.9 L36 -27"/>
+          <text class="cota" x="37" y="-25.4">65 mm</text>
+          <path class="guia" d="M22.4 18.8 L36 27"/>
+          <text class="cota" x="37" y="28.6">58,5 mm</text>
+        </svg>
+      </div>
+      <p class="medida"><span id="diametro">—</span><span class="unidad">mm</span></p>
+      <p id="calibre" class="calibre">Esperando la primera mandarina</p>
+      <p id="explicacion" class="explicacion">El anillo de 58,5 mm separa las chicas y el de 65 mm las grandes.</p>
+      <p id="destino" class="destino"></p>
+    </section>
+  </main>
+
+  <section class="fila" aria-labelledby="titulo-fila">
+    <h2 id="titulo-fila">Las últimas, en el orden en que pasaron</h2>
+    <ol id="fila" class="frutas"><li class="sin-frutas">Aún no pasa ninguna</li></ol>
+  </section>
+
+  <section class="cajas" aria-label="Mandarinas por calibre">
+    <div class="caja chico" id="caja-chico">
+      <h2>Chicas</h2><p class="rango">menos de 58,5 mm</p><p class="cuenta" id="n-chico">0</p>
+    </div>
+    <div class="caja mediano" id="caja-mediano">
+      <h2>Medianas</h2><p class="rango">de 58,5 a 65 mm</p><p class="cuenta" id="n-mediano">0</p>
+    </div>
+    <div class="caja grande" id="caja-grande">
+      <h2>Grandes</h2><p class="rango">65 mm o más</p><p class="cuenta" id="n-grande">0</p>
+    </div>
+    <div class="total">
+      <h2>Total medidas</h2><p class="cuenta" id="n-total">0</p><p id="n-revision" class="rango"></p>
+    </div>
+  </section>
+
+  <script src="{{ url_for('static', filename='pantalla.js') }}"></script>
+</body>
+</html>

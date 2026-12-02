@@ -310,6 +310,21 @@ Exec=/home/packia/estacion3/iniciar_estacion3.sh
 
 Guardar (**Ctrl + O**, Enter, **Ctrl + X**) y reiniciar con `sudo reboot`. Al volver a encender, la app queda funcionando: abrir `http://estacion3.local:8000` en el navegador de la Raspberry o del notebook conectado al proyector. Lo que va pasando queda en `~/estacion3/registro_ejecucion.log`.
 
+**Monitor para el público.** Para que el monitor de la Raspberry muestre sola la pantalla del público a pantalla completa, crear un segundo archivo:
+
+```bash
+nano ~/.config/autostart/pantalla-publico.desktop
+```
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=Pantalla publico
+Exec=sh -c "sleep 15; chromium-browser --kiosk --noerrdialogs --disable-infobars http://localhost:8000/pantalla"
+```
+
+El `sleep 15` le da tiempo a la app para partir. Para salir del modo kiosko: **Alt + F4**. Si el comando `chromium-browser` no existe en su versión de Raspberry Pi OS, usar `chromium`. Para ajustar la estación, abran la app normal (`http://estacion3.local:8000`) desde un notebook: así el público no ve los botones.
+
 > Esto depende de la versión de Raspberry Pi OS: compruébenlo reiniciando una vez antes del día de la presentación.
 
 ---

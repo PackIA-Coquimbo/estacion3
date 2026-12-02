@@ -370,6 +370,14 @@ Luego abrir **http://localhost:8000** en el navegador (o, desde otro computador 
 | **Estación cinta** | Mover la línea de decisión con un clic, elegir la dirección de la cinta (↑ ↓ ← →), grabar video, reiniciar contadores, ver las últimas naranjas y configurar las direcciones de las estaciones 4 y 5 |
 | **Simulador** | Encender o apagar las estaciones 4 y 5 simuladas y ver lo que recibe cada una |
 
+**Pantalla para el público: http://localhost:8000/pantalla** (o el enlace *Pantalla para el público* arriba en la app). Es para el monitor que mira la gente junto a la cinta y no tiene botones:
+- la cámara en vivo con la línea de decisión;
+- la última mandarina **dibujada a escala dentro de los anillos de 58,5 y 65 mm**, con su diámetro y una frase que explica por qué es chica, mediana o grande;
+- las últimas mandarinas en el orden en que pasaron, del tamaño real relativo;
+- tres cajas con cuántas van de cada calibre.
+
+Las letras van dentro de la app ([`static/fuentes/`](static/fuentes), licencia OFL), así que la pantalla funciona aunque el router no tenga internet. Si el simulador está encendido, la pantalla lo dice.
+
 - La cámara se abre una sola vez y la clasificación sigue funcionando aunque la página esté cerrada.
 - El interruptor **Envío a estaciones** (arriba a la derecha) pausa el envío: útil para calibrar sin mandar naranjas por error.
 - Los ajustes (zona, calibración, línea, dirección, direcciones) se guardan solos.

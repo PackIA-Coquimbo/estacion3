@@ -11,6 +11,7 @@ Uso (con el venv activado):
     python3 app_estacion3.py video_prueba_cinta.mp4 -> probar con un video
 Luego abrir en el navegador:  http://localhost:8000
 (o desde otro computador del router: http://IP_DE_ESTE_EQUIPO:8000)
+Pantalla para el público (monitor junto a la cinta): http://localhost:8000/pantalla
 """
 
 import atexit
@@ -101,6 +102,11 @@ def crear_app(motor):
     @app.route("/")
     def inicio():
         return render_template("index.html")
+
+    @app.route("/pantalla")
+    def pantalla():
+        """Pantalla para el público (monitor junto a la cinta): solo muestra, no tiene controles."""
+        return render_template("pantalla.html")
 
     @app.route("/video/<vista>")
     def video(vista):
