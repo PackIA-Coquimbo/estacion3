@@ -117,7 +117,15 @@ ARCHIVO_CONFIG = "configuracion.json"
 # False = detector por color (OpenCV).  True = modelo YOLO entrenado en Colab.
 # Para usar YOLO: pip install ultralytics  y copiar best.pt a esta carpeta.
 USAR_YOLO = True
-MODELO_YOLO = "best.pt"
+# Modelo y tamaño de imagen para YOLO. DEBEN coincidir (el modelo NCNN se exporta para un tamaño fijo):
+#   "best_ncnn_model_320" + 320 -> el más rápido (recomendado en la Raspberry Pi)
+#   "best_ncnn_model_416" + 416 -> intermedio
+#   "best_ncnn_model"     + 640 -> el más lento
+#   "best.pt"             + 640 -> PyTorch (para el Mac; muy lento en la Raspberry)
+MODELO_YOLO = "best_ncnn_model_320"
+TAMANO_YOLO = 320
+# Contornos en alta resolución: un poco más precisos, pero más lentos. En la Raspberry: False.
+MASCARAS_FINAS = False
 CONFIANZA_YOLO = 0.7     # probabilidad mínima para aceptar una detección (las naranjas dan 0,97 o más)
 modelo_yolo = None       # se carga la primera vez que se usa
 
@@ -475,10 +483,11 @@ def buscar_naranjas_yolo(frame):
     global modelo_yolo
     if modelo_yolo is None:
         from ultralytics import YOLO
-        modelo_yolo = YOLO(MODELO_YOLO)
+        modelo_yolo = YOLO(MODELO_YOLO, task="segment")
 
     recorte = frame[ZONA_Y1:ZONA_Y2, ZONA_X1:ZONA_X2]
-    resultado = modelo_yolo.predict(recorte, conf=CONFIANZA_YOLO, retina_masks=True, verbose=False)[0]
+    resultado = modelo_yolo.predict(recorte, conf=CONFIANZA_YOLO, imgsz=TAMANO_YOLO,
+                                    retina_masks=MASCARAS_FINAS, verbose=False)[0]
 
     mascara = np.zeros(frame.shape[:2], np.uint8)
     naranjas = []
