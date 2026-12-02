@@ -189,8 +189,9 @@ function mostrarEstado(s) {
   if (s.imagen_detenida) problema = "Imagen detenida: la cámara o el procesamiento no avanza";
   else if (s.ultimo_error_motor) problema = `Error al procesar: ${s.ultimo_error_motor}`;
   else if (s.errores_envio) problema = `Envíos fallidos: ${s.errores_envio}`;
+  else if (s.e5 && s.e5.errores) problema = `E5: ${s.e5.errores} sin enviar`;
   $("chip-errores").textContent = problema;
-  $("chip-errores").title = s.ultimo_error || "";
+  $("chip-errores").title = s.ultimo_error || (s.e5 && s.e5.ultimo_error) || "";
   $("chip-errores").classList.toggle("oculto", !problema);
 
   // Clasificador: tabla de naranjas
@@ -208,14 +209,23 @@ function mostrarEstado(s) {
     : '<li class="vacio">Todavía no pasa ninguna</li>';
   if (document.activeElement !== $("url4")) $("url4").value = s.url_estacion4;
   if (document.activeElement !== $("url5")) $("url5").value = s.url_estacion5;
-  $("errores-envio").textContent = s.errores_envio ? `Envíos fallidos: ${s.errores_envio}. Último: ${s.ultimo_error}` : "Sin errores de envío";
+  $("errores-envio").textContent = s.errores_envio ? `Envíos fallidos a E4: ${s.errores_envio}. Último: ${s.ultimo_error}` : "Sin errores de envío a E4";
+  if (s.e5) {
+    const ult = s.e5.ultimo_envio;
+    let texto = `E5: ${s.e5.enviados} enviadas · ${s.e5.pendientes} en cola` +
+      (ult ? ` · última ${ult.id_fruta} (${ult.datos.tamano}, ${ult.datos.diametro_mm} mm)` : "");
+    if (s.e5.reintentos) texto += ` · ${s.e5.reintentos} reintentos`;
+    if (s.e5.errores) texto += ` · ${s.e5.errores} sin enviar`;
+    if (s.e5.ultimo_error) texto += `. Último aviso: ${s.e5.ultimo_error}`;
+    $("estado-e5").textContent = texto;
+  }
 
   // Simulador
   const sim = s.simulador;
   $("simulador-activo").checked = s.simulador_activo;
   $("destino-envio").textContent = s.simulador_activo
     ? "Las naranjas se envían a las estaciones simuladas de esta app."
-    : `Las naranjas se envían a las estaciones reales: ${s.url_estacion4} y ${s.url_estacion5}`;
+    : `Las naranjas se envían a las estaciones reales: E4 en ${s.url_estacion4} y E5 en ${s.url_estacion5}/api/v1/ingest/e3`;
   $("sim-servo").textContent = sim.estacion4.servo;
   $("sim-recibidas").textContent = sim.estacion4.recibidas;
   const u = sim.estacion4.ultima;

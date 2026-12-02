@@ -56,11 +56,20 @@ def test_configuracion_cinta_persiste(tmp_path):
 
 
 def test_url_segun_simulador(motor_prueba):
-    motor_prueba.fijar_urls("http://10.0.0.4:5004/fruta", "http://10.0.0.5:5005/fruta")
+    motor_prueba.fijar_urls("http://10.0.0.4:5004/fruta", "http://10.0.0.5:8000/")
     motor_prueba.fijar_simulador(True)
     assert motor_prueba.url_estacion("estacion4") == "http://127.0.0.1:8000/sim/estacion4/fruta"
     motor_prueba.fijar_simulador(False)
-    assert motor_prueba.url_estacion("estacion5") == "http://10.0.0.5:5005/fruta"
+    assert motor_prueba.url_estacion("estacion4") == "http://10.0.0.4:5004/fruta"
+    assert motor_prueba.url_estacion("estacion5") == "http://10.0.0.5:8000"
+
+
+def test_url_antigua_de_e5_se_cambia_por_la_api(tmp_path):
+    import json
+    from motor_estacion3 import Motor, URL_E5
+    (tmp_path / "configuracion_cinta.json").write_text(json.dumps({"url_estacion5": "http://127.0.0.1:5005/fruta"}))
+    m = Motor(enviar=lambda d, dest: None, carpeta=tmp_path)
+    assert m.url_estacion5 == URL_E5 == "http://192.168.0.10:8000"
 
 
 def test_dibujar_devuelve_jpeg_de_960(motor_prueba):

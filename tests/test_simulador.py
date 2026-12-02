@@ -2,7 +2,7 @@
 import pytest
 from flask import Flask
 
-from simulador_web import estado_simulador, reiniciar_simulador, simulador
+from simulador_web import LOTE_SIM, estado_simulador, registrar_e1, reiniciar_simulador, simulador
 
 
 @pytest.fixture
@@ -20,10 +20,20 @@ def test_estacion4_mueve_servo(cliente):
     assert e["servo"] == "derecha"
 
 
-def test_estacion5_cuenta(cliente):
-    for c in ["chico", "mediano", "mediano"]:
-        cliente.post("/sim/estacion5/fruta", json={"id": 1, "calibre": c})
-    assert estado_simulador()["estacion5"] == {"total": 3, "chico": 1, "mediano": 2, "grande": 0, "revision": 0}
+def test_estacion5_cuenta_mensajes_v3(cliente):
+    for tamano in ["pequeno", "mediano", "mediano"]:
+        id_fruta = registrar_e1()
+        r = cliente.post("/sim/e5/api/v1/ingest/e3", json={
+            "id_lote": LOTE_SIM, "id_fruta": id_fruta, "estacion": "E3",
+            "timestamp": "2026-12-02T10:00:00-03:00",
+            "datos": {"diametro_mm": 60.0, "tamano": tamano}})
+        assert r.status_code == 201
+    e5 = estado_simulador()["estacion5"]
+    assert (e5["total"], e5["chico"], e5["mediano"], e5["grande"]) == (3, 1, 2, 0)
+
+
+def test_ruta_antigua_de_estacion5_ya_no_existe(cliente):
+    assert cliente.post("/sim/estacion5/fruta", json={"id": 1, "calibre": "chico"}).status_code == 404
 
 
 def test_json_invalido_es_400(cliente):
