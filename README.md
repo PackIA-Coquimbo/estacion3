@@ -5,6 +5,8 @@ Módulo de análisis físico del lote de naranjas del proyecto **PackIA Coquimbo
 **Equipo:** Johann Cortés Farías · Martín Zepeda Puelles · Diego Cortés Toro
 **Asignaturas:** Taller Integrador II + Inteligencia Artificial, Universidad Central (sede Coquimbo)
 
+> 🍓 **¿Instalando la Raspberry Pi?** Sigue la guía paso a paso (Windows y Mac): **[GUIA_RASPBERRY_PI.md](GUIA_RASPBERRY_PI.md)**
+
 ![Comparación entre el detector por color y YOLO](docs/img/comparacion_naranja_0040.jpg)
 
 ## 📋 Resumen de la estación
@@ -33,7 +35,7 @@ Módulo de análisis físico del lote de naranjas del proyecto **PackIA Coquimbo
 | 3 | Modo cinta: seguir cada fruta en la fila y decidir al cruzar una línea | ✅ Terminada (probado con video simulado) | Falta probar con la cinta real |
 | 4 | Envío por HTTP a las estaciones 4 y 5 | ✅ Terminada (probado con simulador) | Faltan las IP reales del router |
 | 5 | Autocalibración con marcador impreso | ✅ Terminada (probado con video simulado) | Error de 0,1 % en la escala |
-| 6 | Llevar el sistema a la Raspberry Pi | ⏳ Pendiente | Guía en [docs/raspberry_pi.md](docs/raspberry_pi.md) |
+| 6 | Llevar el sistema a la Raspberry Pi | ⏳ Pendiente | Guía en [GUIA_RASPBERRY_PI.md](GUIA_RASPBERRY_PI.md) |
 | 7 | Prueba de punta a punta con las estaciones 4 y 5 | ⏳ Pendiente | |
 
 ### Avances técnicos logrados
@@ -281,7 +283,7 @@ Medido con [`medir_velocidad.py`](medir_velocidad.py) en el MacBook (procesador,
 | YOLO PyTorch | 19 |
 | YOLO NCNN (para Raspberry Pi) | 24 |
 
-En la Raspberry Pi será más lento; la guía [docs/raspberry_pi.md](docs/raspberry_pi.md) explica cómo medirlo allí.
+En la Raspberry Pi será más lento; la guía [GUIA_RASPBERRY_PI.md](GUIA_RASPBERRY_PI.md) explica cómo medirlo allí.
 
 ---
 
@@ -300,7 +302,7 @@ En la Raspberry Pi será más lento; la guía [docs/raspberry_pi.md](docs/raspbe
 | [`medir_velocidad.py`](medir_velocidad.py) | Mide cuántas imágenes por segundo procesa cada detector |
 | [`best_ncnn_model/`](best_ncnn_model) | Modelo YOLO optimizado para Raspberry Pi |
 | [`iniciar_estacion3.sh`](iniciar_estacion3.sh) | Inicia la estación (para la Raspberry Pi) |
-| [`docs/raspberry_pi.md`](docs/raspberry_pi.md) | Qué comprar e instalar en la Raspberry Pi |
+| [`GUIA_RASPBERRY_PI.md`](GUIA_RASPBERRY_PI.md) | Qué comprar e instalar en la Raspberry Pi |
 | [`clasificador_naranjas.py`](clasificador_naranjas.py) | Detección, medición y calibre; también sirve para calibrar (c), elegir la zona (z) y sacar fotos (s) |
 | [`configuracion.json`](configuracion.json) | Calibración (mm/px) y zona de trabajo guardadas |
 | [`best.pt`](best.pt) | Modelo YOLO entrenado por el equipo |
@@ -424,5 +426,5 @@ python3 comparar_yolo.py           # comparar resultados
 - [ ] Grabar un video de la cinta real (tecla `g` en `estacion3_cinta.py`) y ajustar dirección, línea y seguimiento.
 - [ ] Con imágenes de la cinta real, reentrenar YOLO.
 - [ ] Acordar con las estaciones 4 y 5 sus IP, puertos y qué hacer con `revision`.
-- [ ] Instalar y probar en la **Raspberry Pi** ([guía](docs/raspberry_pi.md)).
+- [ ] Instalar y probar en la **Raspberry Pi** ([guía](GUIA_RASPBERRY_PI.md)).
 - [ ] Prueba de punta a punta con las estaciones 4 y 5.
