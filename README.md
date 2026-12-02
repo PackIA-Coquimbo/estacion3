@@ -230,9 +230,11 @@ Los envíos se hacen en segundo plano, así la cámara nunca se detiene esperand
 
 - **`id_fruta`:** lo asigna la Estación 1. Como la cinta lleva una mandarina a la vez y en orden, E3 se lo pregunta a E5: toma la mandarina **más antigua del lote actual que E1 ya registró y que todavía no tiene medida de E3** (`GET /api/v1/estaciones/estado` y `GET /api/v1/lotes/{id_lote}/frutas`).
 - **`tamano`:** nuestro calibre con los nombres de E5: `chico` → `pequeno`, `mediano` → `mediano`, `grande` → `grande`. Los rangos son **los nuestros** (58,5 y 65 mm); E5 guarda lo que llega y no lo recalcula.
-- **`revision` no se envía a E5:** su contrato no lo acepta, y en la línea todas las naranjas llegan buenas.
-- **Si E5 no responde**, se reintenta con **el mismo mensaje** (mismo `timestamp`), así E5 reconoce el duplicado y no cuenta dos veces. Los envíos van en orden, uno detrás de otro ([`envio_e5.py`](envio_e5.py)).
-- En la app, bajo **Estaciones 4 y 5**, se ve cuántas se enviaron a E5, cuántas esperan en la cola, la última (`id_fruta`, tamaño y mm) y los avisos.
+- **`revision` no se envía a E5** (su contrato no lo acepta, y en la línea todas las naranjas llegan buenas), pero **su `id_fruta` se descarta igual**: esa mandarina sí pasó por la cinta, y si no se descartara todas las siguientes quedarían corridas un lugar.
+- **Si E5 no responde**, la naranja espera en la cola y se reintenta con **el mismo mensaje** (mismo `timestamp`), así E5 reconoce el duplicado y no cuenta dos veces. Los envíos van en orden, uno detrás de otro ([`envio_e5.py`](envio_e5.py)).
+- **Si E1 no registra la mandarina** dentro de 20 s desde que cruzó la línea, esa medida no se envía y queda el aviso *"esperando E1"*.
+- **Aviso de desfase:** si quedan más de 5 mandarinas de E1 sin medida de E3, la app avisa *"posible desfase"*: los `id_fruta` podrían estar corridos (por ejemplo, si se pausó el envío con la cinta andando).
+- En la app, bajo **Estaciones 4 y 5**, se ve la situación de E5, cuántas se enviaron, cuántas esperan en la cola, la última (`id_fruta`, tamaño y mm) y los avisos. Los problemas de E5 aparecen también en el aviso rojo de arriba.
 
 Se probó contra el código real de la API de E5 (copia local): las 3 mandarinas quedaron con su `id_fruta` correcto, los reenvíos se marcaron como duplicados y un mensaje con `"tamano": "chico"` fue rechazado (422), como corresponde.
 

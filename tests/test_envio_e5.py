@@ -151,3 +151,95 @@ def test_url_de_e5_es_la_base_de_su_api(motor_prueba):
     assert motor_prueba.url_estacion("estacion5") == "http://192.168.0.10:8000"
     motor_prueba.fijar_simulador(True)
     assert motor_prueba.url_estacion("estacion5") == "http://127.0.0.1:8000/sim/e5"
+
+
+# ---------- Correcciones de la revisión: desfase de id_fruta y avisos ----------
+def test_revision_consume_su_id_sin_enviarlo(servidor_e5):
+    # Una naranja en revisión sí pasó por la cinta: su id de E1 se descarta para no correr los demás
+    sw.reiniciar_simulador(auto_e1=False)
+    sw.registrar_e1("M-0001")
+    sw.registrar_e1("M-0002")
+    cola = ColaE5(lambda: servidor_e5, espera=0.05)
+    cola.agregar(medida("revision", None))
+    cola.agregar(medida("chico", 50.0))
+    assert cola.esperar_vacia(10)
+    assert [(m["id_fruta"], m["datos"]["tamano"]) for m in recibidos_e3()] == [("M-0002", "pequeno")]
+    assert cola.estado()["sin_medida"] == 1
+    assert len(sw.estado_simulador()["estacion5"]["intentos"]) == 1     # la revisión no se envió
+
+
+def test_plazo_de_e1_cuenta_desde_que_la_naranja_cruzo(servidor_e5):
+    # Una medida antigua que estuvo en la cola no recibe 20 s nuevos
+    sw.reiniciar_simulador(auto_e1=False)
+    cola = ColaE5(lambda: servidor_e5, espera=0.05, espera_id=20)
+    cola.agregar(medida("grande", 70.0, datetime.now().astimezone() - timedelta(seconds=30)))
+    assert cola.esperar_vacia(3)
+    assert cola.estado()["errores"] == 1
+
+
+def test_avisa_posible_desfase_si_quedan_muchas_de_e1_sin_medida(servidor_e5):
+    sw.reiniciar_simulador(auto_e1=False)
+    for _ in range(8):
+        sw.registrar_e1()
+    cola = ColaE5(lambda: servidor_e5, espera=0.05)
+    cola.agregar(medida("mediano", 62.0))
+    assert cola.esperar_vacia(10)
+    estado = cola.estado()
+    assert estado["pendientes_e1"] == 7
+    assert estado["situacion"] == "posible desfase"
+
+
+def test_situacion_ok_y_se_limpia_el_aviso_al_enviar(servidor_e5):
+    sw.reiniciar_simulador(auto_e1=False)
+    sw.registrar_e1("M-0001")
+    sw.fallar_proximos_envios(1)
+    cola = ColaE5(lambda: servidor_e5, espera=0.05)
+    cola.agregar(medida("mediano", 62.0))
+    assert cola.esperar_vacia(10)
+    estado = cola.estado()
+    assert (estado["situacion"], estado["ultimo_error"], estado["reintentos"]) == ("ok", "", 1)
+
+
+def test_situacion_esperando_e5_si_no_responde():
+    cola = ColaE5(lambda: "http://127.0.0.1:9", espera=0.05)
+    cola.agregar(medida("chico", 50.0))
+    time.sleep(0.4)
+    assert cola.estado()["situacion"] == "esperando E5"
+    assert cola.estado()["pendientes"] == 1
+
+
+def test_reiniciar_olvida_los_ids_usados(servidor_e5):
+    sw.reiniciar_simulador(auto_e1=True)
+    cola = ColaE5(lambda: servidor_e5, espera=0.05)
+    cola.agregar(medida("chico", 50.0))
+    assert cola.esperar_vacia(10)
+    sw.reiniciar_simulador(auto_e1=True)             # la E5 simulada vuelve a partir en M-0001
+    cola.reiniciar()
+    cola.agregar(medida("grande", 70.0))
+    assert cola.esperar_vacia(10)
+    assert [m["id_fruta"] for m in recibidos_e3()] == ["M-0001"]
+    assert cola.estado()["errores"] == 0
+
+
+def test_motor_reinicia_la_cola_al_cambiar_simulador_o_direccion(tmp_path):
+    from motor_estacion3 import Motor
+    m = Motor(carpeta=tmp_path)
+    m.cola_e5.asignadas.add("M-0001")
+    m.fijar_simulador(True)
+    assert m.cola_e5.asignadas == set()
+    m.cola_e5.asignadas.add("M-0001")
+    m.fijar_urls("http://10.0.0.4:5004/fruta", "http://10.0.0.5:8000")
+    assert m.cola_e5.asignadas == set()
+
+
+def test_motor_manda_la_revision_a_la_cola(motor_prueba):
+    motor_prueba._decidir({"id": 1, "medidas": [], "enviada": False})
+    assert [d["calibre"] for d, destino in motor_prueba.enviados if destino == "estacion5"] == ["revision"]
+
+
+def test_simulador_no_acumula_intentos_sin_limite(servidor_e5):
+    import requests
+    sw.reiniciar_simulador(auto_e1=False)
+    for _ in range(sw.MAXIMO_REGISTRO + 10):
+        requests.post(f"{servidor_e5}/api/v1/ingest/e3", json={"malo": 1})
+    assert len(sw.estado_simulador()["estacion5"]["intentos"]) == sw.MAXIMO_REGISTRO

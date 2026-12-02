@@ -195,9 +195,9 @@ class Motor:
             "hora": momento.strftime("%Y-%m-%d %H:%M:%S"),
         }
         self.enviar(datos, "estacion4")
-        if calibre != "revision" and diametro is not None:
-            # E5 solo acepta pequeno/mediano/grande con diámetro > 0; la cola arma su mensaje v3
-            self.enviar({"calibre": calibre, "diametro_mm": diametro, "momento": momento}, "estacion5")
+        # A E5 van todas: la cola arma el mensaje v3 y, si es revisión (E5 no la acepta),
+        # solo descarta su id_fruta para que las siguientes no se corran un lugar
+        self.enviar({"calibre": calibre, "diametro_mm": diametro, "momento": momento}, "estacion5")
         self.conteo[calibre] += 1
         self.ultimas = ([datos] + self.ultimas)[:MAXIMO_ULTIMAS]
         self._guardar_registro(datos)
@@ -390,6 +390,7 @@ class Motor:
                 return False, "Las direcciones deben empezar con http://"
         self.url_estacion4, self.url_estacion5 = str(url4), str(url5)
         self._guardar_config_cinta()
+        self._reiniciar_cola_e5()
         return True, "Direcciones de las estaciones guardadas"
 
     def fijar_envio(self, activo):
@@ -398,6 +399,12 @@ class Motor:
     def fijar_simulador(self, activo):
         self.simulador_activo = bool(activo)
         self._guardar_config_cinta()
+        self._reiniciar_cola_e5()
+
+    def _reiniciar_cola_e5(self):
+        """Otra E5 (real o simulada): los id_fruta ya usados dejan de valer."""
+        if self.cola_e5:
+            self.cola_e5.reiniciar()
 
     def reiniciar(self):
         with self.candado:

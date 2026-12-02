@@ -98,12 +98,12 @@ def avisar_estaciones(datos):
     """
     global _cola_e5
     threading.Thread(target=enviar, args=(URL_ESTACION4, datos), daemon=True).start()
-    if datos["calibre"] != "revision" and datos["diametro_mm"] is not None:
-        if _cola_e5 is None:
-            from envio_e5 import ColaE5
-            _cola_e5 = ColaE5(lambda: URL_ESTACION5.rstrip("/"))
-        _cola_e5.agregar({"calibre": datos["calibre"], "diametro_mm": datos["diametro_mm"],
-                          "momento": datetime.now().astimezone()})
+    if _cola_e5 is None:
+        from envio_e5 import ColaE5
+        _cola_e5 = ColaE5(lambda: URL_ESTACION5.rstrip("/"))
+    # también la revisión: la cola descarta su id_fruta para no correr los siguientes
+    _cola_e5.agregar({"calibre": datos["calibre"], "diametro_mm": datos["diametro_mm"],
+                      "momento": datetime.now().astimezone()})
 
 
 def guardar_registro(datos):

@@ -229,6 +229,7 @@ Con la cámara montada en su posición definitiva sobre la cinta y la app abiert
    - **Estación 4:** la ruta completa que les den, por ejemplo `http://192.168.0.11:5004/fruta`.
    - **Estación 5:** solo la base de su API, **`http://192.168.0.10:8000`** (sin `/api/...` al final; la app agrega `/api/v1/ingest/e3`). Para comprobar que se ve, abrir `http://192.168.0.10:8000/docs` en el navegador.
    - Debajo aparece el estado de E5: *enviadas*, *en cola* y la última `id_fruta`. Si dice *"E1 no ha registrado ninguna mandarina pendiente"*, la Estación 1 no está registrando las mandarinas en E5 y E3 no sabe qué `id_fruta` ponerles.
+   - **No pausar el envío con la cinta andando:** las naranjas que pasan en pausa no consumen su `id_fruta` y las siguientes quedarían corridas (la app avisa *"posible desfase"*).
 5. **Apagar el simulador** — en la pestaña *Simulador*. Arriba **no** debe decir *"Simulador encendido"*; si no, las naranjas no llegan a las estaciones reales.
 
 Todo queda guardado en `configuracion.json` y `configuracion_cinta.json`.
@@ -329,6 +330,8 @@ Guardar (**Ctrl + O**, Enter, **Ctrl + X**) y reiniciar con `sudo reboot`. Al vo
 | Arriba dice *"Simulador encendido"* el día de la presentación | Apagarlo en la pestaña *Simulador* |
 | E5: *"sin conexión con E5"* o *"en cola"* crece | Revisar que la Raspberry de E5 esté encendida y que `http://192.168.0.10:8000/docs` abra desde el computador. Los envíos esperan en la cola y salen solos cuando E5 vuelve |
 | E5: *"E5 rechazó el mensaje (409)"* | Ese `id_fruta` pertenece a otro lote: avisar a E1/E5 que revisen el lote actual |
+| E5: *"posible desfase"* | Hay más mandarinas registradas por E1 que naranjas medidas por E3, así que los `id_fruta` podrían estar corridos. Pasa si se pausa el envío con la cinta andando o si E3 no vio alguna naranja. Avisar a E5 y partir un lote nuevo |
+| E5: *"esperando E1"* | E3 midió una naranja que E1 todavía no registró en E5. Revisar que E1 esté enviando a E5 |
 | La app no parte sola al encender | Revisar el archivo del paso 8 y el usuario en la ruta; mientras tanto, abrirla a mano con `./iniciar_estacion3.sh` |
 
 ---

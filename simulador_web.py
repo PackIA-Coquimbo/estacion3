@@ -158,7 +158,7 @@ def e5_ingesta_e3():
     m = request.get_json(silent=True)
     with candado:
         e5 = datos["estacion5"]
-        e5["intentos"].append(m)
+        e5["intentos"] = (e5["intentos"] + [m])[-MAXIMO_REGISTRO:]     # los últimos, sin crecer sin fin
         if datos["fallas"] > 0:
             datos["fallas"] -= 1
             return jsonify(detail="Servicio no disponible (falla simulada)"), 503
