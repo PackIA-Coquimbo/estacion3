@@ -327,6 +327,7 @@ En la Raspberry Pi será más lento; la guía [GUIA_RASPBERRY_PI.md](GUIA_RASPBE
 | [`medir_velocidad.py`](medir_velocidad.py) | Mide cuántas imágenes por segundo procesa cada detector |
 | [`best_ncnn_model/`](best_ncnn_model) | Modelo YOLO optimizado para Raspberry Pi |
 | [`iniciar_estacion3.sh`](iniciar_estacion3.sh) | Inicia la estación (para la Raspberry Pi) |
+| [`instalar_inicio_automatico.sh`](instalar_inicio_automatico.sh), [`iniciar_pantalla.sh`](iniciar_pantalla.sh) | Dejan la Raspberry partiendo sola al encender: la app como servicio y la pantalla del público en el monitor (paso 8 de la guía) |
 | [`GUIA_RASPBERRY_PI.md`](GUIA_RASPBERRY_PI.md) | Qué comprar e instalar en la Raspberry Pi |
 | [`clasificador_naranjas.py`](clasificador_naranjas.py) | Detección, medición y calibre; también sirve para calibrar (c), elegir la zona (z) y sacar fotos (s) |
 | [`configuracion.json`](configuracion.json) | Calibración (mm/px) y zona de trabajo guardadas |

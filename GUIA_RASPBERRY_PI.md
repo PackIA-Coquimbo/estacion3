@@ -292,40 +292,41 @@ Así cualquiera de los dos computadores también puede probar la app con su prop
 
 ## 8. Que parta sola al encender
 
-Para la presentación, la Raspberry debe quedar funcionando sin que nadie escriba comandos. En la Raspberry:
+Para la presentación, la Raspberry debe quedar funcionando sin que nadie escriba comandos. Antes de encenderla, dejen conectados el **cable de red**, la **cámara** y el **monitor**.
+
+Se configura **una sola vez**, con la app ya probada (paso 5). En la Raspberry:
 
 ```bash
-mkdir -p ~/.config/autostart
-nano ~/.config/autostart/estacion3.desktop
+cd ~/estacion3
+git pull
+bash instalar_inicio_automatico.sh
 ```
 
-Pegar esto (si el usuario no es `packia`, cambiarlo en la ruta):
+Pide la contraseña de la Raspberry una vez. El script ([`instalar_inicio_automatico.sh`](instalar_inicio_automatico.sh)) deja:
 
-```ini
-[Desktop Entry]
-Type=Application
-Name=Estacion 3
-Exec=/home/packia/estacion3/iniciar_estacion3.sh
-```
+| Qué | Cómo |
+|---|---|
+| **La app** (cámara, calibre, envío a E4 y E5) | Servicio del sistema `estacion3`: parte al encender, aunque no haya nadie, y si se cae vuelve a partir a los 3 s. Si la cámara todavía no está lista, la app la espera |
+| **La pantalla para el público** | Al entrar al escritorio, [`iniciar_pantalla.sh`](iniciar_pantalla.sh) espera a que la app responda y abre `http://localhost:8000/pantalla` a pantalla completa |
+| **El escritorio** | Entra sin pedir contraseña y la pantalla no se apaga |
 
-Guardar (**Ctrl + O**, Enter, **Ctrl + X**) y reiniciar con `sudo reboot`. Al volver a encender, la app queda funcionando: abrir `http://estacion3.local:8000` en el navegador de la Raspberry o del notebook conectado al proyector. Lo que va pasando queda en `~/estacion3/registro_ejecucion.log`.
+También desactiva los autoarranques antiguos de esta guía (`estacion3.desktop` y `pantalla-publico.desktop`, que quedan en `~/.config/autostart/desactivados`), para que la app no se abra dos veces.
 
-**Monitor para el público.** Para que el monitor de la Raspberry muestre sola la pantalla del público a pantalla completa, crear un segundo archivo:
+Pruébenlo con `sudo reboot`: en uno o dos minutos el monitor debe mostrar la pantalla del público con la cámara en vivo.
 
-```bash
-nano ~/.config/autostart/pantalla-publico.desktop
-```
+| Para… | Comando |
+|---|---|
+| Ver si la app está funcionando | `systemctl status estacion3` |
+| Ver lo que va pasando | `tail -f ~/estacion3/registro_ejecucion.log` |
+| Reiniciar la app después de un `git pull` | `sudo systemctl restart estacion3` |
+| Volver a abrir la pantalla del público | `~/estacion3/iniciar_pantalla.sh &` |
+| Salir del modo pantalla completa | **Alt + F4** |
+| Trabajar a mano (por ejemplo, con un video) | `sudo systemctl stop estacion3` y después `./iniciar_estacion3.sh` |
+| Quitar el inicio automático | `bash instalar_inicio_automatico.sh --quitar` |
 
-```ini
-[Desktop Entry]
-Type=Application
-Name=Pantalla publico
-Exec=sh -c "sleep 15; chromium-browser --kiosk --noerrdialogs --disable-infobars http://localhost:8000/pantalla"
-```
+Para ajustar la estación, abran la app normal desde un notebook en `http://192.168.0.13:8000`: así el público no ve los botones.
 
-El `sleep 15` le da tiempo a la app para partir. Para salir del modo kiosko: **Alt + F4**. Si el comando `chromium-browser` no existe en su versión de Raspberry Pi OS, usar `chromium`. Para ajustar la estación, abran la app normal (`http://estacion3.local:8000`) desde un notebook: así el público no ve los botones.
-
-> Esto depende de la versión de Raspberry Pi OS: compruébenlo reiniciando una vez antes del día de la presentación.
+> Mientras el servicio está activo, la app usa el puerto 8000. Si abren otra a mano sin detenerlo, la segunda no parte.
 
 ---
 
@@ -347,7 +348,8 @@ El `sleep 15` le da tiempo a la app para partir. Para salir del modo kiosko: **A
 | E5: *"E5 rechazó el mensaje (409)"* | Ese `id_fruta` pertenece a otro lote: avisar a E1/E5 que revisen el lote actual |
 | E5: *"posible desfase"* | Hay más mandarinas registradas por E1 que naranjas medidas por E3, así que los `id_fruta` podrían estar corridos. Pasa si se pausa el envío con la cinta andando o si E3 no vio alguna naranja. Avisar a E5 y partir un lote nuevo |
 | E5: *"esperando E1"* | E3 midió una naranja que E1 todavía no registró en E5. Revisar que E1 esté enviando a E5 |
-| La app no parte sola al encender | Revisar el archivo del paso 8 y el usuario en la ruta; mientras tanto, abrirla a mano con `./iniciar_estacion3.sh` |
+| La app no parte sola al encender | `systemctl status estacion3` y `tail -n 30 ~/estacion3/registro_ejecucion.log`. Si nunca se instaló, ver el paso 8 |
+| El monitor no muestra la pantalla del público | Revisar `~/estacion3/registro_pantalla.log`; abrirla a mano con `~/estacion3/iniciar_pantalla.sh &` |
 
 ---
 

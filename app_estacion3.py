@@ -16,6 +16,7 @@ Pantalla para el público (monitor junto a la cinta): http://localhost:8000/pant
 
 import atexit
 import logging
+import signal
 import socket
 import sys
 import threading
@@ -208,6 +209,9 @@ if __name__ == "__main__":
 
     motor = Motor()
     atexit.register(motor.cerrar)       # si se cierra mientras graba, el video queda bien guardado
+    # El servicio del sistema (instalar_inicio_automatico.sh) detiene la app con SIGTERM:
+    # se convierte en una salida normal para que se ejecute lo de atexit
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     iniciar_camara(motor, fuente)
     print(f"Abre en el navegador:  http://localhost:{PUERTO}")
     print(f"Desde otro computador: http://{ip_local()}:{PUERTO}")
