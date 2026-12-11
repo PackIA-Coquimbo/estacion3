@@ -1,6 +1,6 @@
 // ============================================================
 // Pantalla para el público: lee /api/estado 3 veces por segundo
-// y muestra la última mandarina, la fila reciente y las cajas.
+// y muestra la última naranja, la fila reciente y las cajas.
 // ============================================================
 
 const $ = (id) => document.getElementById(id);
@@ -12,7 +12,7 @@ const EXPLICACION = {
   revision: "No se pudo medir completa (por ejemplo, venía pegada a otra). Queda para revisión.",
 };
 
-let ultimaVista = null;      // id + hora de la última mandarina mostrada
+let ultimaVista = null;      // id + hora de la última naranja mostrada
 
 // 61.8 -> "61,8"
 const mm = (valor) => valor.toFixed(1).replace(".", ",");
@@ -46,15 +46,15 @@ function mostrarUltima(f, estado) {
   $("destino").textContent = destino(f, estado);
 }
 
-// A qué estaciones se envió. El id de E5 se muestra solo cuando ya es el de esta mandarina.
+// A dónde se envió (solo a E5, que le avisa a E4). El id de E5 se muestra solo cuando ya es el de esta naranja.
 function destino(f, estado) {
   if (!estado.envio_activo) return "El envío a las otras estaciones está en pausa.";
-  if (f.calibre === "revision") return "Se avisó a la Estación 4 para apartarla.";
+  if (f.calibre === "revision") return "Queda para revisión: no se envía a la Estación 5.";
   const e5 = estado.e5 && estado.e5.ultimo_envio;
   const deEsta = e5 && f.diametro_mm !== null && Math.abs(e5.datos.diametro_mm - f.diametro_mm) < 0.06;
   return deEsta
-    ? `Enviada a la Estación 4, que la separa, y a la Estación 5, que la registra como ${e5.id_fruta}.`
-    : "Enviada a la Estación 4, que la separa, y a la Estación 5, que la registra.";
+    ? `Enviada a la Estación 5, que la registra como ${e5.id_fruta} y le avisa a la Estación 4 para separarla.`
+    : "Enviada a la Estación 5, que la registra y le avisa a la Estación 4 para separarla.";
 }
 
 function mostrarFila(ultimas) {
