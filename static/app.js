@@ -210,7 +210,7 @@ function mostrarEstado(s) {
   $("btn-grabar").classList.toggle("grabando", s.grabando);
   $("btn-grabar").lastChild.textContent = s.grabando ? "Detener" : "Grabar";
   $("lista-ultimas").innerHTML = s.ultimas.length
-    ? s.ultimas.map((d) => `<li><span>#${d.id} · ${d.diametro_mm === null ? "sin medida" : d.diametro_mm.toFixed(1) + " mm"}</span>${etiqueta(d.calibre)}</li>`).join("")
+    ? s.ultimas.map((d) => `<li><span>${d.id_fruta || "#" + d.id} · ${d.diametro_mm === null ? "sin medida" : d.diametro_mm.toFixed(1) + " mm"}</span>${etiqueta(d.calibre)}</li>`).join("")
     : '<li class="vacio">Todavía no pasa ninguna</li>';
   if (document.activeElement !== $("url4")) $("url4").value = s.url_estacion4;
   if (document.activeElement !== $("url5")) $("url5").value = s.url_estacion5;

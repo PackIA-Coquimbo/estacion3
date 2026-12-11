@@ -22,6 +22,7 @@ function mostrarUltima(f, estado) {
   const nueva = clave !== ultimaVista;
   ultimaVista = clave;
 
+  $("titulo-ultima").textContent = f.id_fruta ? `Última naranja · ${f.id_fruta}` : "Última naranja";
   const fruta = $("fruta");
   const radio = f.diametro_mm ? f.diametro_mm / 2 : 0;     // sin medida: solo los anillos
   $("fruta-color").setAttribute("r", radio);

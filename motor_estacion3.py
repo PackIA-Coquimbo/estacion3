@@ -188,6 +188,9 @@ class Motor:
         if not self.envio_activo:
             fruta["calibre"] = calibre + " (pausa)"
             return
+        # id de E1 que le va a tocar (el mismo que se muestra sobre la naranja en la cinta)
+        siguientes = self.cola_e5.ids_siguientes() if self.cola_e5 else []
+        fruta["id_e1"] = siguientes[0] if siguientes else None
         momento = datetime.now().astimezone()       # hora local con zona horaria (E5 la exige)
         datos = {
             "estacion": 3,
@@ -202,7 +205,7 @@ class Motor:
         # solo descarta su id_fruta para que las siguientes no se corran un lugar
         self.enviar({"calibre": calibre, "diametro_mm": diametro, "momento": momento}, "estacion5")
         self.conteo[calibre] += 1
-        self.ultimas = ([datos] + self.ultimas)[:MAXIMO_ULTIMAS]
+        self.ultimas = ([dict(datos, id_fruta=fruta["id_e1"])] + self.ultimas)[:MAXIMO_ULTIMAS]
         self._guardar_registro(datos)
 
     def _guardar_registro(self, datos):
@@ -265,21 +268,37 @@ class Motor:
             cv2.line(imagen, (cn.ZONA_X1, linea), (cn.ZONA_X2, linea), (0, 255, 255), 4)
         else:
             cv2.line(imagen, (linea, cn.ZONA_Y1), (linea, cn.ZONA_Y2), (0, 255, 255), 4)
+        id_e1 = self._ids_para_mostrar(seguidas)
         for fruta in seguidas:
             n = fruta["encontrada"]
             if n is None:
                 continue
+            # El id que asignó E1 (si E5 ya lo tiene); si no, el número de seguimiento
+            nombre = fruta.get("id_e1") or id_e1.get(fruta["id"]) or f"#{fruta['id']}"
             if fruta["enviada"]:
-                color, texto = (160, 160, 160), f"#{fruta['id']} {fruta['calibre']}"
+                color, texto = (160, 160, 160), f"{nombre} {fruta['calibre']}"
             elif not n["completa"]:
-                color, texto = (0, 0, 255), f"#{fruta['id']} incompleta"
+                color, texto = (0, 0, 255), f"{nombre} incompleta"
             else:
                 mm = cn.diametro_en_mm(n["largo_px"], n["acostada"])
-                color, texto = (0, 255, 0), f"#{fruta['id']} {mm:.1f} mm"
+                color, texto = (0, 255, 0), f"{nombre} {mm:.1f} mm"
             cv2.ellipse(imagen, n["elipse"], color, 3)
             arriba = int(n["y"] - n["largo_px"] / 2) - 12
             cv2.putText(imagen, texto, (n["x"] - 100, arriba), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 0), 6)
             cv2.putText(imagen, texto, (n["x"] - 100, arriba), cv2.FONT_HERSHEY_SIMPLEX, 1.0, color, 2)
+
+    def _ids_para_mostrar(self, seguidas):
+        """
+        {id de seguimiento: id_fruta de E1} para las naranjas que aún no cruzan la
+        línea. La más adelantada recibe el id más antiguo de E1, igual que al enviar.
+        """
+        if not self.cola_e5 or not self.envio_activo:
+            return {}
+        ids = self.cola_e5.ids_siguientes()
+        en_camino = [f for f in seguidas if not f["enviada"] and f["encontrada"] is not None]
+        hacia_adelante = self.direccion in ("abajo", "derecha")
+        en_camino.sort(key=lambda f: ec.avance(f["encontrada"]), reverse=hacia_adelante)
+        return {f["id"]: i for f, i in zip(en_camino, ids)}
 
     # ---------------- Estado ----------------
     def estado(self):
@@ -320,6 +339,7 @@ class Motor:
             "errores_envio": self.errores_envio,
             "ultimo_error": self.ultimo_error,
             "e5": self.cola_e5.estado() if self.cola_e5 else None,
+            "ids_e1": self.cola_e5.ids_siguientes()[:5] if self.cola_e5 else [],   # próximos id de E1
             "mensaje_fuente": self.mensaje_fuente,
             "ancho_imagen": int(ancho),
             "alto_imagen": int(alto),

@@ -37,6 +37,8 @@ TAMANO_E5 = {"chico": "pequeno", "mediano": "mediano", "grande": "grande"}
 TIEMPO_ESPERA_HTTP = 3.0      # segundos por petición
 MAXIMO_INTENTOS = 30          # intentos de envío antes de rendirse (con espera creciente)
 ESPERA_MAXIMA = 10.0          # espera máxima entre intentos (s)
+CALIDADES_BUENAS = ("alta", "media")   # calidad_visual de E2 de las naranjas que siguen a nuestra cinta
+CADA_CUANTO_VER_E1 = 1.0      # cada cuántos segundos se piden a E5 los id de E1 para mostrarlos en pantalla
 ESPERA_ID_E1 = 20.0           # cuánto esperar a que E1 registre la mandarina (s)
 MAXIMO_EN_TRANSITO = 5        # mandarinas de E1 sin medida que es normal ver (entre E1 y E3);
                               # si hay más, se avisa "posible desfase" de id_fruta
@@ -64,8 +66,20 @@ class ClienteE5:
 
     def buscar_fruta_pendiente(self, ya_asignadas):
         """
-        (id_lote, id_fruta) de la mandarina más antigua del lote actual que E1
-        ya registró y que todavía no tiene medida de E3. None si no hay.
+        (id_lote, id_fruta) de la mandarina buena más antigua del lote actual
+        que todavía no tiene medida de E3. None si no hay.
+        """
+        resultado = self.frutas_pendientes(ya_asignadas)
+        if resultado is None or not resultado[1]:
+            return None
+        return resultado[0], resultado[1][0]
+
+    def frutas_pendientes(self, ya_asignadas):
+        """
+        (id_lote, [id_fruta, ...]) de las mandarinas del lote actual que E1 ya
+        registró, que E2 dejó como buenas (calidad alta o media) y que todavía no
+        tienen medida de E3, de la más antigua a la más nueva. None si E5 no
+        tiene un lote activo.
         """
         base = self.url_base()
         estado = requests.get(f"{base}/api/v1/estaciones/estado", timeout=TIEMPO_ESPERA_HTTP)
@@ -78,18 +92,19 @@ class ClienteE5:
         lista.raise_for_status()
         respuesta = lista.json()
         frutas = respuesta.get("frutas", [])
-        pendientes = [f for f in frutas if f.get("tamano") is None and f["id_fruta"] not in ya_asignadas]
+        # Solo las buenas: E2 ya las revisó con calidad alta o media (las malas no llegan a
+        # nuestra cinta, y si E2 todavía no la revisa, se espera a que lo haga)
+        pendientes = [f for f in frutas if f.get("tamano") is None and f["id_fruta"] not in ya_asignadas
+                      and f.get("calidad_visual") in CALIDADES_BUENAS]
         # E5 entrega solo las 100 más nuevas: si hay más y la más antigua que mostró sigue
         # sin medida, puede haber otras más antiguas que no vemos
         incompleta = respuesta.get("total_frutas", len(frutas)) > len(frutas) and bool(pendientes) \
             and min(frutas, key=_orden)["id_fruta"] in {f["id_fruta"] for f in pendientes}
         self.ultima_consulta = {"pendientes": max(len(pendientes) - 1, 0), "lista_incompleta": incompleta}
-        if not pendientes:
-            return None
-        # La más antigua: menor ingreso (timestamp de E1) y, si empatan, menor id
-        # (M-0001 antes que M-0002). No se usa el orden de la lista de E5: con
-        # ingresos iguales los entrega por id ascendente.
-        return id_lote, min(pendientes, key=_orden)["id_fruta"]
+        # De la más antigua a la más nueva: menor ingreso (timestamp de E1) y, si
+        # empatan, menor id (M-0001 antes que M-0002). No se usa el orden de la
+        # lista de E5: con ingresos iguales los entrega por id ascendente.
+        return id_lote, [f["id_fruta"] for f in sorted(pendientes, key=_orden)]
 
     def enviar(self, mensaje):
         """Devuelve (estado, detalle): "ok", "reintentar" (falla temporal) o "rechazado" (no sirve reintentar)."""
@@ -128,18 +143,46 @@ class ColaE5:
         self.espera_id = espera_id
         self.cola = queue.Queue()
         self.asignadas = set()            # id_fruta ya usados por esta estación
+        self.sin_id = 0                   # naranjas en la cola que todavía no tienen id_fruta
+        self.proximos = []                # id de E1 sin medida, según la última consulta (para la pantalla)
         self.candado = threading.Lock()
         self.datos = {"enviados": 0, "reintentos": 0, "errores": 0, "sin_medida": 0,
                       "ultimo_error": "", "ultimo_envio": None, "situacion": "sin envíos",
                       "pendientes_e1": 0}
         threading.Thread(target=self._trabajar, daemon=True).start()
+        threading.Thread(target=self._vigilar_e1, args=(url_base,), daemon=True).start()
 
     def agregar(self, medida):
+        with self.candado:
+            self.sin_id += 1
         self.cola.put(medida)
+
+    def _vigilar_e1(self, url_base):
+        """Pide a E5, cada segundo, los id de E1 sin medida (solo para mostrarlos en pantalla)."""
+        cliente = ClienteE5(url_base)     # otro cliente, para no tocar el que se usa al enviar
+        while True:
+            try:
+                resultado = cliente.frutas_pendientes(set())
+                self.proximos = resultado[1] if resultado else []
+            except Exception:
+                self.proximos = []
+            time.sleep(CADA_CUANTO_VER_E1)
+
+    def ids_siguientes(self):
+        """
+        id_fruta que les van a tocar a las próximas naranjas que crucen la línea,
+        en orden. Se saltan los ya usados y los que esperan las naranjas que ya
+        cruzaron y siguen en la cola sin id.
+        """
+        with self.candado:
+            sin_id = self.sin_id
+        libres = [i for i in self.proximos if i not in self.asignadas]
+        return libres[sin_id:]
 
     def reiniciar(self):
         """Olvida los id_fruta usados (al cambiar de E5 o encender/apagar el simulador)."""
         self.asignadas = set()
+        self.proximos = []
 
     def estado(self):
         with self.candado:
@@ -208,12 +251,16 @@ class ColaE5:
 
     def _enviar_una(self, medida):
         # 1. Averiguar qué mandarina es (id_fruta que asignó E1)
-        fruta = self._buscar_id(medida)
+        try:
+            fruta = self._buscar_id(medida)
+        finally:
+            with self.candado:
+                self.sin_id -= 1
         if fruta is None:
             texto = "en revisión" if medida["calibre"] == "revision" else \
                 f"{medida['calibre']} de {medida['diametro_mm']:.1f} mm"
             self._anotar(errores=1, situacion="esperando E1", ultimo_error=(
-                f"E1 no ha registrado ninguna mandarina pendiente: no se envió a E5 la naranja {texto}"))
+                f"No hay ninguna mandarina buena pendiente (registrada por E1 y con calidad alta o media de E2): no se envió a E5 la naranja {texto}"))
             return
         id_lote, id_fruta = fruta
         if medida["calibre"] == "revision":

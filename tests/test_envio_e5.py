@@ -243,3 +243,61 @@ def test_simulador_no_acumula_intentos_sin_limite(servidor_e5):
     for _ in range(sw.MAXIMO_REGISTRO + 10):
         requests.post(f"{servidor_e5}/api/v1/ingest/e3", json={"malo": 1})
     assert len(sw.estado_simulador()["estacion5"]["intentos"]) == sw.MAXIMO_REGISTRO
+
+
+# ---------- id de E1 en pantalla mientras la naranja va por la cinta ----------
+def test_cliente_lista_las_pendientes_en_orden(servidor_e5):
+    sw.reiniciar_simulador(auto_e1=False)
+    for id_fruta in ("N001", "N002", "N003"):
+        sw.registrar_e1(id_fruta)
+    cliente = ClienteE5(lambda: servidor_e5)
+    assert cliente.frutas_pendientes(set()) == ("LOTE-SIM", ["N001", "N002", "N003"])
+    assert cliente.frutas_pendientes({"N001"}) == ("LOTE-SIM", ["N002", "N003"])
+
+
+def test_cola_muestra_los_ids_que_vienen(servidor_e5):
+    sw.reiniciar_simulador(auto_e1=False)
+    for id_fruta in ("N001", "N002", "N003"):
+        sw.registrar_e1(id_fruta)
+    cola = ColaE5(lambda: servidor_e5, espera=0.05)
+    time.sleep(0.5)                                  # primera consulta a E5
+    assert cola.ids_siguientes() == ["N001", "N002", "N003"]
+    cola.agregar(medida("chico", 55.0))              # N001 queda usada
+    assert cola.esperar_vacia(10)
+    assert cola.ids_siguientes() == ["N002", "N003"]
+
+
+def test_ids_siguientes_salta_las_que_esperan_en_la_cola():
+    cola = ColaE5(lambda: "http://127.0.0.1:9", espera=0.05)   # E5 apagada: nada se asigna
+    cola.proximos = ["N001", "N002", "N003"]
+    with cola.candado:
+        cola.sin_id = 1                              # una naranja ya cruzó y espera su id
+    assert cola.ids_siguientes() == ["N002", "N003"]
+
+
+def test_la_naranja_mas_adelantada_recibe_el_id_mas_antiguo(motor_prueba):
+    class ColaFalsa:
+        def ids_siguientes(self):
+            return ["N004", "N005"]
+    motor_prueba.cola_e5 = ColaFalsa()
+    motor_prueba.fijar_direccion("abajo")
+    seguidas = [
+        {"id": 7, "enviada": False, "encontrada": {"x": 100, "y": 200}},
+        {"id": 8, "enviada": False, "encontrada": {"x": 100, "y": 500}},   # más abajo: va adelante
+        {"id": 6, "enviada": True, "encontrada": {"x": 100, "y": 700}},    # ya cruzó la línea
+        {"id": 9, "enviada": False, "encontrada": {"x": 100, "y": 50}},    # sin id todavía
+    ]
+    assert motor_prueba._ids_para_mostrar(seguidas) == {8: "N004", 7: "N005"}
+
+
+def test_solo_toma_ids_de_naranjas_buenas_segun_e2(servidor_e5):
+    sw.reiniciar_simulador(auto_e1=False)
+    sw.registrar_e1("N001", calidad="alta")
+    sw.registrar_e1("N002", calidad="baja")              # mala: la sacan antes de E3
+    sw.registrar_e1("N003", calidad="defectos_visibles")
+    sw.registrar_e1("N004", calidad="media")
+    sw.registrar_e1("N005", calidad="revision")
+    sw.registrar_e1("N006", calidad=None)                # E2 todavía no la revisa: se espera
+    cliente = ClienteE5(lambda: servidor_e5)
+    assert cliente.frutas_pendientes(set()) == ("LOTE-SIM", ["N001", "N004"])
+    assert cliente.buscar_fruta_pendiente({"N001"}) == ("LOTE-SIM", "N004")

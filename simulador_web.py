@@ -58,20 +58,21 @@ def estado_simulador():
         }
 
 
-def registrar_e1(id_fruta=None):
-    """Simula que la Estación 1 registró una mandarina en E5."""
+def registrar_e1(id_fruta=None, calidad="alta"):
+    """Simula que la Estación 1 registró una mandarina en E5 (y la calidad que le dio E2)."""
     with candado:
-        return _registrar_e1(id_fruta)
+        return _registrar_e1(id_fruta, calidad)
 
 
-def _registrar_e1(id_fruta=None):
+def _registrar_e1(id_fruta=None, calidad="alta"):
     if id_fruta is None:
         id_fruta = f"M-{datos['siguiente_e1']:04d}"
     datos["siguiente_e1"] += 1
     # Como en E5 real: el ingreso es el timestamp de E1 (al segundo), así que varias
     # mandarinas pueden quedar con el mismo ingreso
     ingreso = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    datos["frutas_e5"].append({"id_fruta": id_fruta, "ingreso": ingreso,
+    # La E2 simulada la revisa al tiro (calidad alta, salvo que se pida otra)
+    datos["frutas_e5"].append({"id_fruta": id_fruta, "ingreso": ingreso, "calidad_visual": calidad,
                                "diametro_mm": None, "tamano": None})
     return id_fruta
 
