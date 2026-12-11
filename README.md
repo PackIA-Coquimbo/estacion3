@@ -17,9 +17,9 @@ Módulo de análisis físico del lote de naranjas del proyecto **PackIA Coquimbo
 
 **Problema de IA:** encontrar cada naranja en la imagen de la cinta y medir su diámetro con precisión de milímetros.
 
-**Salida:** para cada naranja, su calibre (`chico`, `mediano`, `grande` o `revision`), enviado **de inmediato por HTTP** a:
-- **Estación 4:** separa la naranja con un servomotor según su calibre.
-- **Estación 5:** supervisión y trazabilidad; guarda el diámetro y el tamaño de cada mandarina (con el `id_fruta` que le dio la Estación 1) y los muestra en su dashboard.
+**Salida:** para cada naranja, su calibre (`chico`, `mediano`, `grande` o `revision`), enviado **de inmediato por HTTP** a la **Estación 5**:
+- **Estación 5:** supervisión y trazabilidad; guarda el diámetro y el tamaño de cada mandarina (con el `id_fruta` que le dio la Estación 1), los muestra en su dashboard y **le pasa el calibre a la Estación 4**.
+- **Estación 4:** separa la naranja con un servomotor según su calibre. Ya no recibe nada directo de E3 (para volver a enviarle, `ENVIAR_A_E4 = True` en `motor_estacion3.py`).
 
 > El alcance se ajustó: se clasifica **fruta por fruta** en la cinta (ya no el lote completo ni el peso).
 

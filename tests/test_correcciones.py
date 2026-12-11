@@ -70,8 +70,8 @@ def test_mover_la_linea_no_reenvia_naranjas(motor_prueba):
         if not movida and motor_prueba.enviados:
             motor_prueba.fijar_linea(0.8)             # se mueve la línea con la cinta andando
             movida = True
-    a_estacion4 = [d["calibre"] for d, destino in motor_prueba.enviados if destino == "estacion4"]
-    assert len(a_estacion4) == 3
+    a_estacion5 = [d["calibre"] for d, destino in motor_prueba.enviados if destino == "estacion5"]
+    assert len(a_estacion5) == 3
 
 
 def test_calibrar_dos_veces_seguidas_funciona(motor_prueba, monkeypatch):

@@ -3,7 +3,8 @@ Motor de la app de la Estación 3
 --------------------------------
 Hace todo el trabajo con cada imagen de la cámara, UNA sola vez:
 detectar y medir las naranjas, seguirlas en la cinta, decidir el calibre
-al cruzar la línea, enviar a las estaciones 4 y 5, autocalibrar y grabar.
+al cruzar la línea, enviar a la Estación 5, autocalibrar y grabar.
+(E5 le pasa a la Estación 4 el calibre de cada naranja: E3 ya no le envía a E4.)
 
 La página web (app_estacion3.py) solo le pide al motor:
   - las imágenes dibujadas de cada pestaña (dibujar)
@@ -33,6 +34,7 @@ from envio_e5 import ColaE5
 
 PUERTO = 8000                                   # puerto de la app
 URL_E5 = "http://192.168.0.10:8000"            # API de la Estación 5 (IP reservada en el router)
+ENVIAR_A_E4 = False                             # E5 le reenvía a E4; poner True para volver a enviarle directo
 DIRECCIONES = ("abajo", "arriba", "derecha", "izquierda")
 ARCHIVO_CONFIG_CINTA = "configuracion_cinta.json"
 TAMANO_MINIMO_ZONA = 100                        # px por lado
@@ -194,7 +196,8 @@ class Motor:
             "diametro_mm": None if diametro is None else round(diametro, 1),
             "hora": momento.strftime("%Y-%m-%d %H:%M:%S"),
         }
-        self.enviar(datos, "estacion4")
+        if ENVIAR_A_E4:                 # ahora E4 recibe el calibre desde E5
+            self.enviar(datos, "estacion4")
         # A E5 van todas: la cola arma el mensaje v3 y, si es revisión (E5 no la acepta),
         # solo descarta su id_fruta para que las siguientes no se corran un lugar
         self.enviar({"calibre": calibre, "diametro_mm": diametro, "momento": momento}, "estacion5")

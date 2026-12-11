@@ -7,10 +7,11 @@ from conftest import imagen_vacia, procesar_video
 
 def test_video_envia_tres_naranjas_en_orden(motor_prueba):
     procesar_video(motor_prueba)
-    a_estacion4 = [d["calibre"] for d, destino in motor_prueba.enviados if destino == "estacion4"]
-    assert a_estacion4 == ["chico", "grande", "mediano"]
+    a_estacion5 = [d["calibre"] for d, destino in motor_prueba.enviados if destino == "estacion5"]
+    assert a_estacion5 == ["chico", "grande", "mediano"]
     assert motor_prueba.estado()["conteo"] == {"chico": 1, "mediano": 1, "grande": 1, "revision": 0, "total": 3}
-    assert len([1 for d, destino in motor_prueba.enviados if destino == "estacion5"]) == 3
+    # E3 ya no le envía a E4: E5 le pasa el calibre
+    assert [1 for d, destino in motor_prueba.enviados if destino == "estacion4"] == []
 
 
 def test_envio_pausado_no_envia_ni_cuenta(motor_prueba):

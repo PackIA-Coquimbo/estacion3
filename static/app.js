@@ -231,8 +231,8 @@ function mostrarEstado(s) {
   const sim = s.simulador;
   $("simulador-activo").checked = s.simulador_activo;
   $("destino-envio").textContent = s.simulador_activo
-    ? "Las naranjas se envían a las estaciones simuladas de esta app."
-    : `Las naranjas se envían a las estaciones reales: E4 en ${s.url_estacion4} y E5 en ${s.url_estacion5}/api/v1/ingest/e3`;
+    ? "Las naranjas se envían a la Estación 5 simulada de esta app."
+    : `Las naranjas se envían a la Estación 5 real en ${s.url_estacion5}/api/v1/ingest/e3 (E5 le pasa el calibre a la Estación 4)`;
   $("sim-servo").textContent = sim.estacion4.servo;
   $("sim-recibidas").textContent = sim.estacion4.recibidas;
   const u = sim.estacion4.ultima;

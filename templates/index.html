@@ -88,11 +88,11 @@
         <h2>Últimas naranjas</h2>
         <ul id="lista-ultimas" class="lista"><li class="vacio">Todavía no pasa ninguna</li></ul>
         <details class="ajustes">
-          <summary>Estaciones 4 y 5</summary>
-          <label>Estación 4 <input id="url4" type="text"></label>
+          <summary>Estación 5</summary>
+          <label class="oculto">Estación 4 <input id="url4" type="text"></label>
           <label>Estación 5 (API) <input id="url5" type="text" placeholder="http://192.168.0.10:8000"></label>
           <button id="btn-urls" class="boton">Guardar direcciones</button>
-          <p id="errores-envio" class="nota"></p>
+          <p id="errores-envio" class="nota oculto"></p>
           <p id="estado-e5" class="nota"></p>
         </details>
       </aside>
@@ -104,11 +104,11 @@
         <div class="tarjeta ancha">
           <label class="interruptor grande">
             <input type="checkbox" id="simulador-activo">
-            <span class="riel"></span><span class="texto">Simular estaciones 4 y 5</span>
+            <span class="riel"></span><span class="texto">Simular estación 5</span>
           </label>
           <p class="nota" id="destino-envio"></p>
         </div>
-        <div class="tarjeta">
+        <div class="tarjeta oculto">
           <h2>Estación 4 · Separación</h2>
           <div class="servo"><span>Servo</span><b id="sim-servo">-</b></div>
           <p class="nota">Recibidas: <b id="sim-recibidas">0</b></p>

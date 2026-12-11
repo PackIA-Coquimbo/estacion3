@@ -33,7 +33,7 @@ import numpy as np
 import clasificador_naranjas as cn
 
 # ---------------- Configuración ----------------
-TAMANO_MARCADOR_MM = 60.0     # lado del cuadrado negro, MEDIDO CON REGLA después de imprimir
+TAMANO_MARCADOR_MM = 50.0     # lado del cuadrado negro, MEDIDO CON REGLA después de imprimir
 ALTURA_MARCADOR_MM = 0.0      # cuánto más arriba que la cinta quedó pegado (ideal: 0)
 ID_MARCADOR = 0
 DICCIONARIO = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
